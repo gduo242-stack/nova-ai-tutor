@@ -1,0 +1,498 @@
+<!DOCTYPE html>
+<html lang="en" class="scroll-smooth">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Nova - Your AI Personal Tutor</title>
+    
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    
+    <!-- Google Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+    
+    <!-- Font Awesome -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+
+    <!-- Configuration for Tailwind -->
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['"Plus Jakarta Sans"', 'sans-serif'],
+                        display: ['"Outfit"', 'sans-serif'],
+                    },
+                    colors: {
+                        primary: {
+                            50: '#f0fdfa',
+                            100: '#ccfbf1',
+                            200: '#99f6e4',
+                            300: '#5eead4',
+                            400: '#2dd4bf',
+                            500: '#14b8a6',
+                            600: '#0d9488',
+                            700: '#0f766e',
+                            800: '#115e59',
+                            900: '#134e4a',
+                        },
+                        accent: {
+                            500: '#6366f1', // Indigo
+                            600: '#4f46e5',
+                        }
+                    },
+                    animation: {
+                        'bounce-slow': 'bounce 3s infinite',
+                        'pulse-slow': 'pulse 3s cubic-bezier(0.4, 0, 0.6, 1) infinite',
+                        'fade-in-up': 'fadeInUp 0.5s ease-out forwards',
+                    },
+                    keyframes: {
+                        fadeInUp: {
+                            '0%': { opacity: '0', transform: 'translateY(20px)' },
+                            '100%': { opacity: '1', transform: 'translateY(0)' },
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+
+    <style>
+        /* Custom Scrollbar */
+        ::-webkit-scrollbar {
+            width: 8px;
+        }
+        ::-webkit-scrollbar-track {
+            background: transparent; 
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #cbd5e1; 
+            border-radius: 4px;
+        }
+        .dark ::-webkit-scrollbar-thumb {
+            background: #475569; 
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: #94a3b8; 
+        }
+
+        /* Typing Indicator Animation */
+        .typing-dot {
+            animation: typing 1.4s infinite ease-in-out both;
+        }
+        .typing-dot:nth-child(1) { animation-delay: -0.32s; }
+        .typing-dot:nth-child(2) { animation-delay: -0.16s; }
+        
+        @keyframes typing {
+            0%, 80%, 100% { transform: scale(0); }
+            40% { transform: scale(1); }
+        }
+
+        /* Markdown-like styling for bot messages */
+        .bot-message strong {
+            font-weight: 700;
+            color: #0f766e;
+        }
+        .dark .bot-message strong {
+            color: #5eead4;
+        }
+        .bot-message ul {
+            list-style-type: disc;
+            margin-left: 1.5rem;
+            margin-top: 0.5rem;
+            margin-bottom: 0.5rem;
+        }
+        .bot-message li {
+            margin-bottom: 0.25rem;
+        }
+
+        /* Glassmorphism */
+        .glass {
+            background: rgba(255, 255, 255, 0.7);
+            backdrop-filter: blur(10px);
+            -webkit-backdrop-filter: blur(10px);
+        }
+        .dark .glass {
+            background: rgba(15, 23, 42, 0.7);
+        }
+
+        .chat-container {
+            height: calc(100vh - 180px);
+        }
+        @media (max-width: 768px) {
+            .chat-container {
+                height: calc(100vh - 140px);
+            }
+        }
+    </style>
+</head>
+<body class="bg-slate-50 text-slate-900 dark:bg-slate-900 dark:text-slate-100 transition-colors duration-300 antialiased overflow-hidden">
+
+    <!-- Header -->
+    <header class="fixed top-0 w-full z-50 border-b border-slate-200 dark:border-slate-800 glass transition-colors duration-300">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="flex justify-between items-center h-16">
+                <!-- Logo -->
+                <div class="flex items-center gap-2 cursor-pointer" onclick="resetApp()">
+                    <div class="w-8 h-8 rounded-lg bg-gradient-to-br from-primary-400 to-accent-500 flex items-center justify-center text-white font-bold shadow-lg shadow-primary-500/30">
+                        N
+                    </div>
+                    <span class="font-display font-bold text-xl tracking-tight">Nova<span class="text-primary-600 dark:text-primary-400">Tutor</span></span>
+                </div>
+
+                <!-- Actions -->
+                <div class="flex items-center gap-4">
+                    <button id="theme-toggle" class="p-2 rounded-full hover:bg-slate-200 dark:hover:bg-slate-800 transition-colors text-slate-600 dark:text-slate-400">
+                        <i class="fas fa-moon dark:hidden"></i>
+                        <i class="fas fa-sun hidden dark:inline"></i>
+                    </button>
+                    <button onclick="scrollToChat()" class="hidden sm:block bg-slate-900 dark:bg-white text-white dark:text-slate-900 px-4 py-2 rounded-lg font-medium text-sm hover:opacity-90 transition-opacity">
+                        Start Learning
+                    </button>
+                </div>
+            </div>
+        </div>
+    </header>
+
+    <!-- Main Content Wrapper -->
+    <main class="relative h-screen pt-16 flex flex-col">
+        
+        <!-- View 1: Hero Section (Visible initially) -->
+        <section id="hero-section" class="flex-1 flex flex-col justify-center items-center px-4 relative overflow-hidden transition-all duration-500">
+            <!-- Background Decorations -->
+            <div class="absolute top-20 left-10 w-64 h-64 bg-primary-400/20 rounded-full blur-3xl animate-pulse-slow"></div>
+            <div class="absolute bottom-20 right-10 w-80 h-80 bg-accent-500/20 rounded-full blur-3xl animate-pulse-slow" style="animation-delay: 1s;"></div>
+
+            <div class="max-w-3xl text-center z-10 animate-fade-in-up">
+                <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-primary-100 dark:bg-primary-900/30 text-primary-700 dark:text-primary-300 text-xs font-semibold uppercase tracking-wider mb-6 border border-primary-200 dark:border-primary-800">
+                    <span class="w-2 h-2 rounded-full bg-primary-500 animate-pulse"></span>
+                    AI-Powered Education
+                </div>
+                <h1 class="font-display text-5xl md:text-7xl font-bold mb-6 leading-tight bg-clip-text text-transparent bg-gradient-to-r from-slate-900 to-slate-600 dark:from-white dark:to-slate-400">
+                    Master Any Concept <br>
+                    <span class="text-primary-500 dark:text-primary-400">Step-by-Step.</span>
+                </h1>
+                <p class="text-lg md:text-xl text-slate-600 dark:text-slate-300 mb-10 max-w-2xl mx-auto leading-relaxed">
+                    Nova breaks down complex topics into simple, clear explanations with analogies and real-world examples. No jargon, just learning.
+                </p>
+                
+                <div class="flex flex-col sm:flex-row gap-4 justify-center items-center">
+                    <button onclick="scrollToChat()" class="group relative px-8 py-4 bg-primary-600 hover:bg-primary-700 text-white rounded-xl font-semibold shadow-lg shadow-primary-500/30 transition-all hover:-translate-y-1">
+                        Start Learning Now
+                        <i class="fas fa-arrow-right ml-2 group-hover:translate-x-1 transition-transform"></i>
+                    </button>
+                    <button onclick="scrollToChat('Explain Quantum Physics')" class="px-8 py-4 bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-200 border border-slate-200 dark:border-slate-700 hover:border-primary-500 dark:hover:border-primary-500 rounded-xl font-semibold transition-all hover:bg-slate-50 dark:hover:bg-slate-700">
+                        Try "Quantum Physics"
+                    </button>
+                </div>
+            </div>
+
+            <!-- Features Grid (Small) -->
+            <div class="mt-16 grid grid-cols-1 md:grid-cols-3 gap-6 max-w-5xl w-full px-4 animate-fade-in-up" style="animation-delay: 0.2s;">
+                <div class="p-6 rounded-2xl bg-white/50 dark:bg-slate-800/50 border border-slate-200 dark:border-slate-700 backdrop-blur-sm">
+                    <div class="w-10 h-10 rounded-lg bg-blue-100 dark:bg-blue-900/50 text-blue-600 dark:text-blue-400 flex items-center justify-center mb-4 text-lg">
+                        <i class="fas fa-brain"></i>
+                    </div>
+                    <h3 class="font-bold text-lg mb-2">Adaptive Learning</h3>
+                    <p class="text-sm text-slate-600 dark:text-slate-400">Nova adjusts the complexity based on your understanding.</p>
+                </div>
+                <div class="p-6 rounded-2xl bg-white/50 dark:bg-slate-800/50 border border-slate-200 dark:border-slate-700 backdrop-blur-sm">
+                    <div class="w-10 h-10 rounded-lg bg-purple-100 dark:bg-purple-900/50 text-purple-600 dark:text-purple-400 flex items-center justify-center mb-4 text-lg">
+                        <i class="fas fa-layer-group"></i>
+                    </div>
+                    <h3 class="font-bold text-lg mb-2">Step-by-Step</h3>
+                    <p class="text-sm text-slate-600 dark:text-slate-400">Complex ideas are broken down into digestible layers.</p>
+                </div>
+                <div class="p-6 rounded-2xl bg-white/50 dark:bg-slate-800/50 border border-slate-200 dark:border-slate-700 backdrop-blur-sm">
+                    <div class="w-10 h-10 rounded-lg bg-green-100 dark:bg-green-900/50 text-green-600 dark:text-green-400 flex items-center justify-center mb-4 text-lg">
+                        <i class="fas fa-lightbulb"></i>
+                    </div>
+                    <h3 class="font-bold text-lg mb-2">Crystal Clear</h3>
+                    <p class="text-sm text-slate-600 dark:text-slate-400">Uses analogies and simple language to ensure mastery.</p>
+                </div>
+            </div>
+        </section>
+
+        <!-- View 2: Chat Interface (Hidden initially, slides in) -->
+        <section id="chat-section" class="absolute top-0 left-0 w-full h-full bg-slate-50 dark:bg-slate-900 pt-16 transform translate-y-full transition-transform duration-500 flex flex-col z-20">
+            
+            <!-- Chat Area -->
+            <div id="chat-messages" class="flex-1 overflow-y-auto px-4 py-6 space-y-6 max-w-4xl mx-auto w-full scroll-smooth">
+                <!-- Messages will be injected here -->
+                
+                <!-- Intro Message from Bot -->
+                <div class="flex gap-4 animate-fade-in-up">
+                    <div class="flex-shrink-0 w-10 h-10 rounded-full bg-gradient-to-br from-primary-400 to-accent-500 flex items-center justify-center text-white shadow-md">
+                        <i class="fas fa-graduation-cap"></i>
+                    </div>
+                    <div class="flex flex-col gap-1 max-w-[85%]">
+                        <span class="text-xs font-semibold text-slate-500 ml-1">Nova</span>
+                        <div class="bot-message bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 p-4 rounded-2xl rounded-tl-none shadow-sm text-slate-800 dark:text-slate-200 leading-relaxed">
+                            <p>Hello! I'm Nova, your personal AI teacher. 🎓</p>
+                            <p class="mt-2">I can explain any concept—from rocket science to cooking—in a simple, step-by-step way. What would you like to learn today?</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Typing Indicator (Hidden by default) -->
+            <div id="typing-indicator" class="hidden px-4 py-2 max-w-4xl mx-auto w-full">
+                <div class="flex gap-4">
+                    <div class="w-10 h-10"></div> <!-- Spacer -->
+                    <div class="bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 px-4 py-3 rounded-2xl rounded-tl-none shadow-sm flex items-center gap-1">
+                        <div class="w-2 h-2 bg-slate-400 rounded-full typing-dot"></div>
+                        <div class="w-2 h-2 bg-slate-400 rounded-full typing-dot"></div>
+                        <div class="w-2 h-2 bg-slate-400 rounded-full typing-dot"></div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Quick Actions -->
+            <div class="px-4 py-2 max-w-4xl mx-auto w-full flex gap-2 overflow-x-auto no-scrollbar">
+                <button onclick="sendQuickAction('Explain more simply')" class="whitespace-nowrap px-3 py-1.5 rounded-full bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs font-medium text-slate-600 dark:text-slate-300 hover:border-primary-500 hover:text-primary-600 transition-colors shadow-sm">
+                    <i class="fas fa-feather-alt mr-1"></i> Explain simply
+                </button>
+                <button onclick="sendQuickAction('Give me an example')" class="whitespace-nowrap px-3 py-1.5 rounded-full bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs font-medium text-slate-600 dark:text-slate-300 hover:border-primary-500 hover:text-primary-600 transition-colors shadow-sm">
+                    <i class="fas fa-lightbulb mr-1"></i> Give example
+                </button>
+                <button onclick="sendQuickAction('Why is this important?')" class="whitespace-nowrap px-3 py-1.5 rounded-full bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs font-medium text-slate-600 dark:text-slate-300 hover:border-primary-500 hover:text-primary-600 transition-colors shadow-sm">
+                    <i class="fas fa-star mr-1"></i> Why it matters
+                </button>
+            </div>
+
+            <!-- Input Area -->
+            <div class="p-4 bg-white dark:bg-slate-900 border-t border-slate-200 dark:border-slate-800">
+                <div class="max-w-4xl mx-auto w-full relative">
+                    <form id="chat-form" onsubmit="handleUserSubmit(event)" class="relative">
+                        <input 
+                            type="text" 
+                            id="user-input" 
+                            placeholder="Type a concept (e.g., 'Photosynthesis' or 'Blockchain')..." 
+                            class="w-full pl-5 pr-14 py-4 rounded-xl bg-slate-100 dark:bg-slate-800 border-transparent focus:bg-white dark:focus:bg-slate-900 border focus:border-primary-500 focus:ring-0 text-slate-900 dark:text-white placeholder-slate-500 transition-all shadow-inner"
+                            autocomplete="off"
+                        >
+                        <button type="submit" class="absolute right-2 top-2 bottom-2 aspect-square bg-primary-600 hover:bg-primary-700 text-white rounded-lg flex items-center justify-center transition-colors shadow-md">
+                            <i class="fas fa-paper-plane"></i>
+                        </button>
+                    </form>
+                </div>
+                <div class="text-center mt-2">
+                    <p class="text-[10px] text-slate-400">Nova can make mistakes. Always verify important information.</p>
+                </div>
+            </div>
+        </section>
+
+    </main>
+
+    <script>
+        // --- State Management ---
+        let chatHistory = [];
+        let isWaitingForResponse = false;
+        
+        // --- Theme Toggle ---
+        const themeToggleBtn = document.getElementById('theme-toggle');
+        const html = document.documentElement;
+
+        // Check local storage or system preference
+        if (localStorage.getItem('theme') === 'dark' || (!('theme' in localStorage) && window.matchMedia('(prefers-color-scheme: dark)').matches)) {
+            html.classList.add('dark');
+        } else {
+            html.classList.remove('dark');
+        }
+
+        themeToggleBtn.addEventListener('click', () => {
+            html.classList.toggle('dark');
+            localStorage.setItem('theme', html.classList.contains('dark') ? 'dark' : 'light');
+        });
+
+        // --- Navigation Logic ---
+        function scrollToChat(prefill = '') {
+            document.getElementById('hero-section').style.opacity = '0';
+            setTimeout(() => {
+                document.getElementById('hero-section').classList.add('hidden');
+                document.getElementById('chat-section').classList.remove('translate-y-full');
+                const input = document.getElementById('user-input');
+                input.focus();
+                
+                if (prefill) {
+                    input.value = prefill;
+                    handleUserSubmit(new Event('submit'));
+                }
+            }, 300);
+        }
+
+        function resetApp() {
+            document.getElementById('chat-section').classList.add('translate-y-full');
+            document.getElementById('hero-section').classList.remove('hidden');
+            setTimeout(() => {
+                document.getElementById('hero-section').style.opacity = '1';
+            }, 50);
+        }
+
+        function sendQuickAction(text) {
+            const input = document.getElementById('user-input');
+            input.value = text;
+            handleUserSubmit(new Event('submit'));
+        }
+
+        // --- Chat Logic ---
+        
+        const chatMessages = document.getElementById('chat-messages');
+        const typingIndicator = document.getElementById('typing-indicator');
+        const userInput = document.getElementById('user-input');
+
+        function handleUserSubmit(e) {
+            e.preventDefault();
+            const text = userInput.value.trim();
+            if (!text || isWaitingForResponse) return;
+
+            // Add User Message
+            appendMessage('user', text);
+            userInput.value = '';
+            
+            // Show Typing Indicator
+            isWaitingForResponse = true;
+            showTyping(true);
+
+            // Simulate AI Processing and Response
+            // In a real app, this is where you'd call the OpenAI API
+            setTimeout(() => {
+                const response = generateMockResponse(text);
+                showTyping(false);
+                appendMessage('bot', response);
+                isWaitingForResponse = false;
+            }, calculateDelay(text));
+        }
+
+        function calculateDelay(text) {
+            // Simulate reading/thinking time based on input length, min 1.5s, max 4s
+            return Math.min(Math.max(text.length * 50, 1500), 4000);
+        }
+
+        function appendMessage(sender, text) {
+            const div = document.createElement('div');
+            div.className = 'flex gap-4 animate-fade-in-up';
+            
+            if (sender === 'user') {
+                div.classList.add('flex-row-reverse');
+                div.innerHTML = `
+                    <div class="flex-shrink-0 w-10 h-10 rounded-full bg-slate-200 dark:bg-slate-700 flex items-center justify-center text-slate-600 dark:text-slate-300">
+                        <i class="fas fa-user"></i>
+                    </div>
+                    <div class="flex flex-col gap-1 items-end max-w-[85%]">
+                        <div class="bg-primary-600 text-white p-4 rounded-2xl rounded-tr-none shadow-md leading-relaxed">
+                            ${escapeHtml(text)}
+                        </div>
+                    </div>
+                `;
+            } else {
+                // Process basic formatting for bot
+                const formattedText = parseMarkdown(text);
+                div.innerHTML = `
+                    <div class="flex-shrink-0 w-10 h-10 rounded-full bg-gradient-to-br from-primary-400 to-accent-500 flex items-center justify-center text-white shadow-md">
+                        <i class="fas fa-graduation-cap"></i>
+                    </div>
+                    <div class="flex flex-col gap-1 max-w-[85%]">
+                        <span class="text-xs font-semibold text-slate-500 ml-1">Nova</span>
+                        <div class="bot-message bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 p-4 rounded-2xl rounded-tl-none shadow-sm text-slate-800 dark:text-slate-200 leading-relaxed">
+                            ${formattedText}
+                        </div>
+                    </div>
+                `;
+            }
+
+            chatMessages.appendChild(div);
+            scrollToBottom();
+            chatHistory.push({ sender, text });
+        }
+
+        function showTyping(show) {
+            if (show) {
+                typingIndicator.classList.remove('hidden');
+                scrollToBottom();
+            } else {
+                typingIndicator.classList.add('hidden');
+            }
+        }
+
+        function scrollToBottom() {
+            chatMessages.scrollTop = chatMessages.scrollHeight;
+        }
+
+        function escapeHtml(text) {
+            const div = document.createElement('div');
+            div.textContent = text;
+            return div.innerHTML;
+        }
+
+        function parseMarkdown(text) {
+            // Simple parser for demonstration
+            let html = text
+                // Bold
+                .replace(/\*\*(.*?)\*\*/g, '<strong>$1</strong>')
+                // Lists
+                .replace(/^\s*-\s+(.*)/gm, '<li>$1</li>')
+                // New lines to breaks
+                .replace(/\n/g, '<br>');
+            
+            // Wrap lists in ul
+            if (html.includes('<li>')) {
+                html = html.replace(/(<li>.*<\/li>)/s, '<ul>$1</ul>');
+            }
+            return html;
+        }
+
+        // --- Mock AI Teacher Logic (The Core) ---
+        // This simulates the behavior described in the prompt without a backend
+        
+        function generateMockResponse(input) {
+            const lowerInput = input.toLowerCase();
+            
+            // 1. Check for Quick Actions
+            if (lowerInput.includes('explain simply') || lowerInput.includes('simpler')) {
+                return "Got it. Let's make this super simple. 🐣\n\nImagine we strip away all the fancy words. Effectively, we are just talking about **connection**. \n\nDoes that help clear it up, or should I try a different angle?";
+            }
+            if (lowerInput.includes('example')) {
+                return "Sure! Here is a real-world example: 🌍\n\nThink about how you use a **Library**. You don't buy the books, you borrow them, use them, and return them. This is exactly how memory management works in computers!\n\nDoes that analogy click for you?";
+            }
+            if (lowerInput.includes('why') && lowerInput.includes('important')) {
+                return "Great question! This is important because it's the **foundation** for everything that comes next. Without understanding this, the advanced topics will feel like magic instead of logic. 🏗️\n\nReady to move to the next step?";
+            }
+
+            // 2. Topic Recognition (Demo Data)
+            // Quantum Physics
+            if (lowerInput.includes('quantum') || lowerInput.includes('physics')) {
+                return "Ooh, **Quantum Physics**! A fascinating topic. 🌌\n\nLet's break it down layer by layer. \n\nAt the most basic level, Quantum Physics is the study of how the universe works at a **very, very small scale** (like atoms and subatomic particles). \n\n**The Core Idea:**\nIn our normal world, a ball is either here OR there. In the quantum world, things can be here AND there at the same time until you look at them. This is called **Superposition**.\n\n**Analogy:**\nThink of a spinning coin. Is it Heads or Tails? While it's spinning, it's kind of both! It only becomes one when it stops (when you measure it).\n\nDoes this 'spinning coin' idea make sense to you?";
+            }
+
+            // Blockchain
+            if (lowerInput.includes('blockchain') || lowerInput.includes('crypto')) {
+                return "Let's tackle **Blockchain**. 🔗\n\nForget the hype for a second. Imagine a **Group Chat** where everyone can see the messages, but **no one can delete or edit them** once sent.\n\n1. **The Block:** This is like a single message in the chat.\n2. **The Chain:** Since no one can delete messages, the history forms a permanent chain of events.\n\nBecause everyone has a copy of the chat history, no single person can cheat and say \"I didn't send that.\"\n\nDoes that comparison to a Group Chat help visualize it?";
+            }
+
+            // React / Coding
+            if (lowerInput.includes('react') || lowerInput.includes('code') || lowerInput.includes('programming')) {
+                return "Programming concepts can be tricky! Let's look at **Components** (like in React). 💻\n\nThink of a Component like a **LEGO brick**.\n\n- You can build a small brick (a button).\n- You can combine bricks to make a wall (a navigation bar).\n- You can reuse that same brick type a hundred times without making it from scratch again.\n\nInstead of building a whole house out of clay every time, you just assemble these pre-made bricks.\n\nShall we go a bit deeper into how these bricks talk to each other?";
+            }
+
+            // Photosynthesis / Biology
+            if (lowerInput.includes('photosynthesis') || lowerInput.includes('plant')) {
+                return "Ah, **Photosynthesis**! The way plants eat. 🌱\n\nThink of a plant like a **Solar-Powered Kitchen**.\n\n1. **Ingredients:** It takes Water (from roots) and Carbon Dioxide (from air).\n2. **Fuel:** It uses Sunlight as the energy to cook.\n3. **The Meal:** It cooks up Sugar (Glucose) to eat.\n4. **Leftovers:** It throws out Oxygen as waste (which is lucky for us!).\n\nSo, **Sunlight + Water + Air = Sugar + Oxygen**.\n\nDoes that kitchen analogy make sense?";
+            }
+
+            // 3. Fallback Generic Teacher Logic
+            // If the topic isn't hardcoded, use a generic teaching template
+            const topic = input.replace(/explain|what is|how does|tell me about/gi, '').trim();
+            const safeTopic = topic.length > 0 ? topic : "this concept";
+
+            return `That's a great topic! Let's explore **${safeTopic}**. 🧐\n\nTo understand this, let's start with a simple analogy.\n\nImagine you are building a house. **${safeTopic}** acts like the foundation. It supports everything else, even if you don't always see it directly.\n\n**Here is the step-by-step breakdown:**\n- First, it solves a specific problem.\n- Second, it follows a set of rules to keep things organized.\n- Third, it produces a result we can use.\n\nDoes this general idea make sense, or would you like a more specific example?`;
+        }
+
+        // Initialize with a welcome vibe
+        console.log("Nova Teacher AI Initialized");
+    </script>
+</body>
+</html>
